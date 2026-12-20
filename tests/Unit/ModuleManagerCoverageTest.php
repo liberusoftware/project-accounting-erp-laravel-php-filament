@@ -642,6 +642,20 @@ it('covers ModuleManagerServiceProvider (standard & isolating) and all Artisan c
         ->and(Artisan::output())->toContain('bypasses the module manager')
         ->and(Artisan::call('module:validate', ['--strict' => true]))->toBe(1);
 
+    // Clear command short-circuit branch clears cache and discovers modules directly
+    $originalArgv = $_SERVER['argv'] ?? null;
+    try {
+        $_SERVER['argv'] = ['artisan', 'module:clear'];
+        $this->app->register(ModuleManagerServiceProvider::class, true);
+        expect($this->app->make(ModuleRegistry::class))->toBeInstanceOf(ModuleRegistry::class);
+    } finally {
+        if ($originalArgv === null) {
+            unset($_SERVER['argv']);
+        } else {
+            $_SERVER['argv'] = $originalArgv;
+        }
+    }
+
     // Isolating mode: optional throwing provider is marked failed and logged, required throwing provider throws
     Log::spy();
     mmWriteFixture($this, 'sp-sub/throws', ['name' => 'throws', 'provider' => ModuleManagerCovThrowingProvider::class]);
